@@ -1,0 +1,87 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #0a0a0a;
+  --color-sub: #3f3f46;
+  --color-line: #d4d4d8;
+  --color-soft: #f4f4f5;
+  /* Ocean blue accent */
+  --color-ocean: #0077b6; /* fills — always white text on it */
+  --color-ocean-deep: #023e8a; /* text/borders on light tints */
+  --color-ocean-soft: #e3f2fd; /* tinted backgrounds (done / selected) */
+  --color-ocean-bright: #48cae4; /* accents on black backgrounds */
+  --color-go: #15803d;
+  --color-alert: #dc2626;
+}
+
+/* Base rules live in the base layer so Tailwind utilities always win */
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    background: #ffffff;
+    color: var(--color-ink);
+    overscroll-behavior: none;
+  }
+
+  body {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    font-family: var(--font-sans);
+  }
+
+  input::placeholder {
+    color: #71717a;
+    opacity: 1;
+    font-weight: 600;
+  }
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.pt-safe {
+  padding-top: max(env(safe-area-inset-top), 10px);
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.9);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.pop {
+  animation: pop 0.22s ease-out;
+}
+
+@keyframes slideup {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.slideup {
+  animation: slideup 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes flash {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.97);
+  }
+}
+.flash {
+  animation: flash 0.6s ease-in-out 3;
+}
