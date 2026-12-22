@@ -65,6 +65,7 @@ const ss = (
 
 /**
  * Five focused days: one main muscle group each, one leg day, about 10 hard sets per big muscle a week.
+ * Order matters: back comes after legs, not the day before, and the two calf days are never back to back.
  * Heavy lift first, isolation last. Core stays off the back and leg days, the bike stays off leg day.
  * Exercise names double as the key for "last time", so reuse a name to keep its history.
  */
@@ -83,22 +84,9 @@ export const DAYS: Day[] = [
     ],
   },
   {
-    id: 'back',
+    id: 'legs',
     label: 'Day 2',
     short: '2',
-    name: 'Back + Calves',
-    slots: [
-      opener('Warm-up block', one('back-1', ['Standing Calf Raise', 'Leg Press Calf Raise', 'Seated Calf Raise'], 3, [10, 15], 60)),
-      one('back-2', ['Lat Pulldown', 'Pull-Ups', 'Machine Pulldown', 'Single-Arm Cable Pulldown'], 4, [6, 10], 150),
-      one('back-3', ['Chest-Supported Machine Row', 'T-Bar Row (Chest Pad)', 'Chest-Supported DB Row'], 3, [8, 12], 120),
-      one('back-4', ['Seated Cable Row', 'Machine Row', 'Straight-Arm Pulldown'], 3, [10, 12], 90),
-      one('back-5', ['Face Pull', 'Rear Delt Cable Fly', 'Reverse Pec Deck'], 3, [15, 20], 60),
-    ],
-  },
-  {
-    id: 'legs',
-    label: 'Day 3',
-    short: '3',
     name: 'Legs',
     slots: [
       one('legs-1', ['Hack Squat', 'Pendulum Squat', 'Belt Squat', 'Barbell Back Squat'], 4, [6, 10], 180),
@@ -106,6 +94,19 @@ export const DAYS: Day[] = [
       one('legs-3', ['Leg Press', 'Bulgarian Split Squat', 'Walking Lunge'], 3, [10, 15], 120),
       one('legs-4', ['Lying Leg Curl', 'Seated Leg Curl'], 3, [10, 15], 90),
       one('legs-5', ['Leg Extension', 'Single-Leg Extension'], 3, [12, 15], 75),
+    ],
+  },
+  {
+    id: 'back',
+    label: 'Day 3',
+    short: '3',
+    name: 'Back + Calves',
+    slots: [
+      opener('Warm-up block', one('back-1', ['Standing Calf Raise', 'Leg Press Calf Raise', 'Seated Calf Raise'], 3, [10, 15], 60)),
+      one('back-2', ['Lat Pulldown', 'Pull-Ups', 'Machine Pulldown', 'Single-Arm Cable Pulldown'], 4, [6, 10], 150),
+      one('back-3', ['Chest-Supported Machine Row', 'T-Bar Row (Chest Pad)', 'Chest-Supported DB Row'], 3, [8, 12], 120),
+      one('back-4', ['Seated Cable Row', 'Machine Row', 'Straight-Arm Pulldown'], 3, [10, 12], 90),
+      one('back-5', ['Face Pull', 'Rear Delt Cable Fly', 'Reverse Pec Deck'], 3, [15, 20], 60),
     ],
   },
   {
