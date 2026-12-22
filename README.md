@@ -28,7 +28,7 @@ Runs full-screen and works offline once added.
 
 ## How it behaves
 
-- **Train**: opens on the next day in the rotation (Chest → Back → Legs → Shoulders → Arms). Every day, including the bonus Upper Pump, can be opened any time.
+- **Train**: opens on the next day in the rotation (Chest → Legs → Back → Shoulders → Arms). Every day, including the bonus Upper Pump, can be opened any time.
 - **Openers** come first: core on chest day, calves on back and arms days, bike (logged as minutes) on shoulder day.
 - Weight/reps prefill from last time (grey). Tap ✓ to log as-is or type over them.
 - Hit the top of the rep range on every set → it suggests going up (+2.5 kg or +1 pin).
