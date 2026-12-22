@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { TIMED, dayById } from '../data/program'
+import { TIMED, dayTitle } from '../data/program'
 import { normalise, uid, useDB, type DB } from '../lib/db'
 import { addDays, hmm, mmss, nice, niceDow, parseYmd, weekKey, ymd } from '../lib/dates'
 import { bests, fmtW } from '../lib/training'
@@ -313,7 +313,7 @@ function Lifts() {
         <Label className="mb-2">Recent workouts</Label>
         <div className="flex flex-col gap-3">
           {recent.map((s) => {
-            const d = dayById(s.dayId)
+            const d = dayTitle(s.dayId)
             const sets = s.items.reduce((n, it) => n + it.sets.length, 0)
             return (
               <div key={s.id} className="rounded-2xl bg-soft p-4 py-3 min-h-[68px] flex items-center gap-3">
