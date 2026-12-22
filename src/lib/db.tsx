@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Unit } from '../data/program'
+import { syncActive } from './training'
 
 export interface Row {
   w: string
@@ -85,7 +86,7 @@ export const normalise = (raw: unknown): DB => {
 const load = (): DB => {
   try {
     const s = localStorage.getItem(KEY)
-    return s ? normalise(JSON.parse(s)) : emptyDB()
+    return s ? syncActive(normalise(JSON.parse(s))) : emptyDB()
   } catch {
     return emptyDB()
   }
