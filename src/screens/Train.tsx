@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { DAYS, dayById, type Slot, type SlotItem, type Unit } from '../data/program'
+import { DAYS, TIMED, dayById, type Slot, type SlotItem, type Unit } from '../data/program'
 import { useDB, type Active, type DB, type Row } from '../lib/db'
 import { hmm, mmss, nice, ymd } from '../lib/dates'
 import { doneCount, exFor, fmtW, freshRows, hintFor, lastFor, newActive, plan, toSession, unitFor, type Hint } from '../lib/training'
@@ -34,16 +34,17 @@ function useWakeLock(on: boolean) {
 /* ---------- helpers ---------- */
 const clean = (s: string, dec: boolean) => (dec ? s.replace(',', '.').replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1') : s.replace(/[^0-9]/g, ''))
 
-function fmtSets(sets: { w: number; r: number }[], unit: Unit) {
+function fmtSets(sets: { w: number; r: number }[], unit: Unit, timed = false) {
+  if (timed) return `${sets.map((s) => s.r).join(', ')} min`
   const same = sets.every((s) => s.w === sets[0].w)
   return same
     ? `${fmtW(sets[0].w)}${sets[0].w ? ' ' + unit : ''} × ${sets.map((s) => s.r).join(', ')}`
     : sets.map((s) => `${fmtW(s.w)}×${s.r}`).join('  ')
 }
 
-function fmtLast(h: Hint, unit: Unit) {
+function fmtLast(h: Hint, unit: Unit, timed: boolean) {
   if (!h.last) return null
-  return { body: fmtSets(h.last.item.sets, unit), date: nice(h.last.date) }
+  return { body: fmtSets(h.last.item.sets, unit, timed), date: nice(h.last.date) }
 }
 
 const slotDone = (a: Active, slot: Slot) => slot.items.every((it) => (a.rows[it.id] ?? []).every((r) => r.done))
@@ -88,6 +89,7 @@ export default function Train({ toast }: { toast: (m: string) => void }) {
   const [daySheet, setDaySheet] = useState(false)
   const advanceTimer = useRef<number | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
+  const strip = useRef<HTMLDivElement>(null)
 
   // Make sure there's always a session to log into; refresh a stale untouched one
   useEffect(() => {
@@ -104,6 +106,9 @@ export default function Train({ toast }: { toast: (m: string) => void }) {
   // new exercise → back to the top of the card
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 })
+    // long days scroll the number strip — keep the current one in the middle
+    const cur = strip.current?.querySelector<HTMLElement>('[aria-current]')
+    if (cur && strip.current) strip.current.scrollTo({ left: cur.offsetLeft - (strip.current.clientWidth - cur.offsetWidth) / 2 })
   }, [active?.idx, active?.dayId])
 
   // rest finished → buzz + beep, then clear
@@ -127,6 +132,7 @@ export default function Train({ toast }: { toast: (m: string) => void }) {
   const idx = Math.min(active.idx, day.slots.length - 1)
   const slot = day.slots[idx]
   const superset = slot.items.length === 2
+  const slotTimed = slot.items.every((it) => TIMED.has(exFor(db, it, active)))
   const done = doneCount(active)
 
   const setA = (fn: (a: Active, d: DB) => Active) => update((d) => (d.active ? { ...d, active: fn(d.active, d) } : d))
@@ -177,7 +183,7 @@ export default function Train({ toast }: { toast: (m: string) => void }) {
     }
     if (r === '') {
       document.getElementById(`r-${item.id}-${i}`)?.focus()
-      toast('Add your reps')
+      toast(TIMED.has(exFor(db, item, active)) ? 'Add your minutes' : 'Add your reps')
       return
     }
     ;(document.activeElement as HTMLElement | null)?.blur?.()
@@ -189,7 +195,7 @@ export default function Train({ toast }: { toast: (m: string) => void }) {
     }
     update((d) => ({ ...d, active: next }))
     const workoutDone = slotDone(next, slot) && idx === day.slots.length - 1
-    if (!isSuperA && !workoutDone) setRest({ end: Date.now() + slot.rest * 1000, total: slot.rest })
+    if (!isSuperA && !workoutDone && slot.rest) setRest({ end: Date.now() + slot.rest * 1000, total: slot.rest })
     if (workoutDone) setRest(null)
     window.setTimeout(() => scroller.current?.querySelector('[data-pending]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60)
     if (slotDone(next, slot) && idx < day.slots.length - 1) {
@@ -268,7 +274,7 @@ export default function Train({ toast }: { toast: (m: string) => void }) {
         </div>
 
         {/* exercise strip */}
-        <div className="flex gap-2 mt-3 [@media(max-height:719px)]:mt-2.5">
+        <div ref={strip} className="relative flex gap-2 mt-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [@media(max-height:719px)]:mt-2.5">
           {day.slots.map((s, i) => {
             const full = slotDone(active, s)
             const part = slotStarted(active, s)
@@ -277,7 +283,7 @@ export default function Train({ toast }: { toast: (m: string) => void }) {
               <button
                 key={s.id}
                 onClick={() => goto(i)}
-                className={`flex-1 min-w-0 h-11 rounded-xl border-2 text-base font-extrabold grid place-items-center transition-colors ${
+                className={`flex-1 min-w-11 h-11 rounded-xl border-2 text-base font-extrabold grid place-items-center transition-colors ${
                   cur
                     ? 'bg-ocean border-ocean text-white'
                     : full
@@ -298,12 +304,14 @@ export default function Train({ toast }: { toast: (m: string) => void }) {
 
       {/* ---------- current exercise ---------- */}
       <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto px-5 pt-4 pb-2 [@media(max-height:719px)]:pt-3 [@media(max-height:719px)]:pb-1">
+        {slot.opener && <Label className="mb-1.5">{slot.opener}</Label>}
         {slot.items.map((it, k) => {
           const ex = exFor(db, it, active)
+          const timed = TIMED.has(ex)
           const unit = unitFor(db, ex)
           const hint = hintFor(db, it, ex, active.rows[it.id].length)
-          const last = fmtLast(hint, unit)
-          const meta = `${it.sets} × ${it.reps[0]}–${it.reps[1]}${superset && k === 0 ? ' · then B' : ` · rest ${mmss(slot.rest)}`}`
+          const last = fmtLast(hint, unit, timed)
+          const meta = timed ? `${it.reps[0]} min` : `${it.sets} × ${it.reps[0]}–${it.reps[1]}${superset && k === 0 ? ' · then B' : ` · rest ${mmss(slot.rest)}`}`
           return (
             <div key={it.id} className={k ? 'mt-4' : ''}>
               <div className="flex items-start gap-2.5">
@@ -314,7 +322,7 @@ export default function Train({ toast }: { toast: (m: string) => void }) {
                   <h2 className="text-xl font-extrabold leading-tight text-balance">{ex}</h2>
                   <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[15px] font-semibold text-sub">
                     <span>{meta}</span>
-                    <UnitToggle unit={unit} onClick={() => flipUnit(ex)} />
+                    {!timed && <UnitToggle unit={unit} onClick={() => flipUnit(ex)} />}
                   </div>
                 </div>
                 <Btn variant="outline" size="sm" onClick={() => setSwapFor(it)} className="shrink-0 ml-0.5">
@@ -330,7 +338,7 @@ export default function Train({ toast }: { toast: (m: string) => void }) {
                       {!hint.up && <span className="font-semibold text-sub whitespace-nowrap"> · {last.date}</span>}
                     </span>
                   ) : (
-                    <span className="font-semibold text-sub">First time — log your working weight</span>
+                    <span className="font-semibold text-sub">{timed ? 'First time — log your minutes' : 'First time — log your working weight'}</span>
                   )}
                   {hint.up && (
                     <span className="h-6 pl-1.5 pr-2 rounded-md bg-ocean text-white font-extrabold inline-flex items-center gap-1 whitespace-nowrap">
@@ -347,8 +355,8 @@ export default function Train({ toast }: { toast: (m: string) => void }) {
         {/* set rows */}
         <div className={`${ROW_GRID} mt-4 mb-2 [@media(max-height:719px)]:mt-3`}>
           <Label className="text-center">Set</Label>
-          <Label className="text-center">Weight</Label>
-          <Label className="text-center">Reps</Label>
+          {!slotTimed && <Label className="text-center">Weight</Label>}
+          <Label className={slotTimed ? 'text-center col-span-2' : 'text-center'}>{slotTimed ? 'Minutes' : 'Reps'}</Label>
           <span />
         </div>
         <div className="flex flex-col gap-2 [@media(max-height:719px)]:gap-1.5">
@@ -366,6 +374,7 @@ export default function Train({ toast }: { toast: (m: string) => void }) {
                   label={`${i + 1}${superset ? (k ? 'B' : 'A') : ''}`}
                   className={superset && k === 0 && i > 0 ? 'mt-1.5' : ''}
                   row={row}
+                  timed={TIMED.has(ex)}
                   unit={unit}
                   phW={hint.w[i]}
                   phR={hint.r[i] || `${it.reps[0]}–${it.reps[1]}`}
@@ -377,7 +386,7 @@ export default function Train({ toast }: { toast: (m: string) => void }) {
             }),
           )}
         </div>
-        <div className="flex gap-2 mt-3 [@media(max-height:719px)]:mt-2.5">
+        {!slotTimed && <div className="flex gap-2 mt-3 [@media(max-height:719px)]:mt-2.5">
           <Btn variant="soft" size="sm" onClick={addSet}>
             <IconPlus className="w-4 h-4" />
             Set
@@ -388,7 +397,7 @@ export default function Train({ toast }: { toast: (m: string) => void }) {
               Set
             </Btn>
           )}
-        </div>
+        </div>}
       </div>
 
       {/* ---------- rest + nav ---------- */}
@@ -454,6 +463,7 @@ function SetRow(props: {
   label: string
   className?: string
   row: Row
+  timed: boolean
   unit: Unit
   phW: string
   phR: string
@@ -461,14 +471,14 @@ function SetRow(props: {
   onR: (v: string) => void
   onTick: () => void
 }) {
-  const { id, label, className = '', row, unit, phW, phR, onW, onR, onTick } = props
+  const { id, label, className = '', row, timed, unit, phW, phR, onW, onR, onTick } = props
   const box = `w-full h-14 rounded-xl border-2 text-center text-2xl font-extrabold text-ink outline-none transition-colors focus:ring-4 focus:ring-ocean/30 ${
     row.done ? 'bg-ocean-soft border-ocean' : 'bg-white border-ink'
   }`
   return (
     <div className={`${ROW_GRID} scroll-my-3 ${className}`} data-pending={row.done ? undefined : ''}>
       <div className="text-lg font-extrabold text-center">{label}</div>
-      <div className="relative">
+      {!timed && <div className="relative">
         <input
           id={`w-${id}`}
           className={`${box} pl-1 pr-8`}
@@ -480,10 +490,10 @@ function SetRow(props: {
           onKeyDown={(e) => e.key === 'Enter' && document.getElementById(`r-${id}`)?.focus()}
         />
         <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-extrabold uppercase text-sub">{unit}</span>
-      </div>
+      </div>}
       <input
         id={`r-${id}`}
-        className={box}
+        className={timed ? `${box} col-span-2` : box}
         inputMode="numeric"
         enterKeyHint="done"
         value={row.r}
@@ -555,7 +565,7 @@ function SwapSheet({ item, active, onClose, onPick }: { item: SlotItem | null; a
                 <span className="block text-[15px] font-semibold text-sub leading-snug mt-0.5">
                   {last ? (
                     <>
-                      Last {fmtSets(last.item.sets, unit)} <span className="whitespace-nowrap">· {nice(last.date)}</span>
+                      Last {fmtSets(last.item.sets, unit, TIMED.has(ex))} <span className="whitespace-nowrap">· {nice(last.date)}</span>
                     </>
                   ) : (
                     'No history yet'

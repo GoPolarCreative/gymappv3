@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { dayById } from '../data/program'
+import { TIMED, dayById } from '../data/program'
 import { normalise, uid, useDB, type DB } from '../lib/db'
 import { addDays, hmm, mmss, nice, niceDow, parseYmd, weekKey, ymd } from '../lib/dates'
 import { bests, fmtW } from '../lib/training'
@@ -294,8 +294,14 @@ function Lifts() {
               </div>
               <div className="text-right shrink-0">
                 <div className="text-lg font-extrabold leading-tight">
-                  {fmtW(v.w)}
-                  {v.w ? <span className="text-sm"> {v.unit}</span> : null} × {v.r}
+                  {TIMED.has(ex) ? (
+                    `${v.r} min`
+                  ) : (
+                    <>
+                      {fmtW(v.w)}
+                      {v.w ? <span className="text-sm"> {v.unit}</span> : null} × {v.r}
+                    </>
+                  )}
                 </div>
                 <div className="text-sm font-semibold text-sub mt-0.5">{nice(v.date)}</div>
               </div>

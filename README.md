@@ -29,6 +29,7 @@ Runs full-screen and works offline once added.
 ## How it behaves
 
 - **Train**: opens on the next day in the rotation (Day 1 → 4, keeps rolling if you miss one). Bonus unlocks after 4 sessions in a week (Mon–Sun).
+- **Openers** come first on Day 3: bike (logged as minutes) → calf raises → core → shoulders & arms. Core is kept off the back and leg days.
 - Weight/reps prefill from last time (grey). Tap ✓ to log as-is or type over them.
 - Hit the top of the rep range on every set → it suggests going up (+2.5 kg or +1 pin).
 - Swaps stick for next time; pick the "Plan" option to switch back.
