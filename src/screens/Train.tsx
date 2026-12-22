@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { DAYS, TIMED, dayById, type Slot, type SlotItem, type Unit } from '../data/program'
+import { CORE_DAYS, DAYS, TIMED, dayById, type Slot, type SlotItem, type Unit } from '../data/program'
 import { useDB, type Active, type DB, type Row } from '../lib/db'
 import { hmm, mmss, nice, ymd } from '../lib/dates'
 import { doneCount, exFor, fmtW, freshRows, hintFor, lastFor, newActive, plan, toSession, unitFor, type Hint } from '../lib/training'
-import { Btn, IconCheck, IconDown, IconLeft, IconLock, IconPlus, IconRight, IconSwap, IconUp, Label, Sheet, btn } from '../components/ui'
+import { Btn, IconCheck, IconDown, IconLeft, IconPlus, IconRight, IconSwap, IconUp, Label, Sheet, btn } from '../components/ui'
 
 /* ---------- small hooks ---------- */
 function useNow(on: boolean, ms = 500) {
@@ -261,7 +261,7 @@ export default function Train({ toast }: { toast: (m: string) => void }) {
                 <IconDown className="w-3.5 h-3.5" />
               </span>
               <span className="text-xs font-extrabold uppercase tracking-wider text-sub truncate">
-                {[elapsed ?? (active.dayId === p.next ? 'Up next' : ''), `${p.coreThisWeek}/4 this week`].filter(Boolean).join(' · ')}
+                {[elapsed ?? (active.dayId === p.next ? 'Up next' : ''), `${p.coreThisWeek}/${CORE_DAYS.length} this week`].filter(Boolean).join(' · ')}
               </span>
             </span>
             <h1 className="text-[28px] font-extrabold leading-tight truncate mt-1">{day.name}</h1>
@@ -601,27 +601,25 @@ function DaySheet({
   return (
     <Sheet open={open} title="Pick a day" onClose={onClose}>
       <p className="text-[15px] font-semibold text-sub mb-4">
-        Rotation keeps going even if you miss a day. {p.coreThisWeek}/4 done this week{p.bonusUnlocked ? ' — Bonus unlocked.' : '.'}
+        Do them in any order — nothing is locked. {p.coreThisWeek}/{CORE_DAYS.length} done this week.
       </p>
       <div className="flex flex-col gap-3">
         {DAYS.map((d) => {
           const sel = d.id === current
           const did = p.doneIds.has(d.id)
-          const locked = d.id === 'bonus' && !p.bonusUnlocked
           const isNext = d.id === p.next
           return (
             <button
               key={d.id}
-              disabled={locked}
               onClick={() => onPick(d.id)}
-              className={`${OPTION} ${sel ? 'border-ocean bg-ocean-soft' : locked ? 'border-soft bg-soft' : 'border-line bg-white active:bg-soft'}`}
+              className={`${OPTION} ${sel ? 'border-ocean bg-ocean-soft' : 'border-line bg-white active:bg-soft'}`}
             >
               <span
                 className={`w-11 h-11 rounded-xl grid place-items-center text-lg font-extrabold shrink-0 ${
-                  did ? 'bg-ocean text-white' : locked ? 'bg-white text-sub' : 'bg-ink text-white'
+                  did ? 'bg-ocean text-white' : 'bg-ink text-white'
                 }`}
               >
-                {did ? <IconCheck className="w-6 h-6" /> : locked ? <IconLock className="w-5 h-5" /> : d.short}
+                {did ? <IconCheck className="w-6 h-6" /> : d.short}
               </span>
               <span className="flex-1 min-w-0">
                 <span className="block text-base font-extrabold leading-snug">{d.name}</span>
@@ -629,7 +627,6 @@ function DaySheet({
                   {d.label}
                   {did ? ' · done this week' : ''}
                   {isNext && !did ? ' · up next' : ''}
-                  {locked ? ' · unlocks after 4 days this week' : ''}
                 </span>
               </span>
               {sel && <span className="text-xs font-extrabold uppercase tracking-wider text-ocean-deep shrink-0">Open</span>}

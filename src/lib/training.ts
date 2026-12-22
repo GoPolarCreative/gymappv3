@@ -1,4 +1,4 @@
-import { CORE_DAYS, DAYS, dayById, defaultUnit, increment, TIMED, type SlotItem, type Unit } from '../data/program'
+import { CORE_DAYS, DAYS, dayById, defaultUnit, increment, isCurrentDay, TIMED, type SlotItem, type Unit } from '../data/program'
 import type { Active, DB, LoggedItem, Row, Session } from './db'
 import { weekKey, ymd } from './dates'
 
@@ -81,6 +81,12 @@ export function newActive(db: DB, dayId: string): Active {
 export function syncActive(db: DB): DB {
   const a = db.active
   if (!a) return db
+  if (!isCurrentDay(a.dayId)) {
+    // Left open on a day that's no longer in the plan: save what was logged, then start on the new plan
+    if (doneCount(a) === 0) return { ...db, active: null }
+    const s = toSession(db, a)
+    return { ...db, active: null, sessions: [...db.sessions, { ...s, end: Math.min(s.end, s.start + 2 * 36e5) }] }
+  }
   const slots = dayById(a.dayId).slots
   const isNew = (i: number) => slots[i].items.some((it) => !a.rows[it.id])
   if (!slots.some((_, i) => isNew(i))) return db
@@ -105,11 +111,10 @@ export function plan(sessions: Session[], today = ymd()) {
   const thisWeek = sessions.filter((s) => weekKey(s.date) === wk)
   const core = thisWeek.filter((s) => s.dayId !== 'bonus')
   const doneIds = new Set(thisWeek.map((s) => s.dayId))
-  const bonusUnlocked = core.length >= 4
   const lastCore = [...sessions].reverse().find((s) => s.dayId !== 'bonus')
   const nextIdx = lastCore ? (CORE_DAYS.findIndex((d) => d.id === lastCore.dayId) + 1) % CORE_DAYS.length : 0
-  const next = bonusUnlocked && !doneIds.has('bonus') ? 'bonus' : CORE_DAYS[nextIdx].id
-  return { next, doneIds, bonusUnlocked, coreThisWeek: core.length }
+  const next = core.length >= CORE_DAYS.length && !doneIds.has('bonus') ? 'bonus' : CORE_DAYS[nextIdx].id
+  return { next, doneIds, coreThisWeek: core.length }
 }
 
 /** Convert an active session into a saved session (done sets only) */

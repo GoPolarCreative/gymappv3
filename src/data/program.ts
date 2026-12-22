@@ -30,7 +30,7 @@ const PIN = new Set([
   'Seated Leg Curl', 'Leg Extension', 'Single-Leg Extension', 'Standing Calf Raise', 'Cable Crunch',
   'Ab Crunch Machine', 'Machine Shoulder Press', 'Reverse Pec Deck', 'Face Pull', 'Rear Delt Cable Fly',
   'Bayesian Cable Curl', 'Overhead Cable Extension', 'Machine Preacher Curl', 'Tricep Pushdown',
-  'Cable Kickback', 'Rope Hammer Curl', 'Machine Row', 'Pec Deck', 'Cable Fly', 'Straight-Arm Pulldown',
+  'Cable Kickback', 'Leaning Cable Lateral Raise', 'Rope Hammer Curl', 'Machine Row', 'Pec Deck', 'Cable Fly', 'Straight-Arm Pulldown',
 ])
 
 /** Logged as minutes, not weight × reps. Saved as { w: 0, r: minutes } so the history format is unchanged. */
@@ -63,66 +63,74 @@ const ss = (
   ],
 })
 
+/**
+ * Five focused days: one main muscle group each, one leg day, about 10 hard sets per big muscle a week.
+ * Heavy lift first, isolation last. Core stays off the back and leg days, the bike stays off leg day.
+ * Exercise names double as the key for "last time", so reuse a name to keep its history.
+ */
 export const DAYS: Day[] = [
   {
-    id: 'd1',
+    id: 'chest',
     label: 'Day 1',
     short: '1',
-    name: 'Chest & Back',
+    name: 'Chest + Core',
     slots: [
-      one('d1-s1', ['Incline DB Press', 'Incline Machine Press', 'Incline Smith Press', 'Incline Barbell Press'], 3, [6, 10], 150),
-      one('d1-s2', ['Chest-Supported Machine Row', 'Seated Cable Row', 'Chest-Supported DB Row', 'T-Bar Row (Chest Pad)'], 3, [8, 12], 120),
-      one('d1-s3', ['Machine Chest Press', 'Flat DB Press', 'Smith Flat Press', 'Dips'], 3, [8, 12], 120),
-      one('d1-s4', ['Lat Pulldown', 'Pull-Ups', 'Single-Arm Cable Pulldown', 'Machine Pulldown'], 3, [8, 12], 120),
-      one('d1-s5', ['Cable Lateral Raise', 'DB Lateral Raise', 'Machine Lateral Raise'], 3, [12, 20], 60),
-      ss('d1-s6', ['EZ Bar Curl', 'Cable Curl', 'DB Curl'], ['Rope Pushdown', 'V-Bar Pushdown', 'DB Overhead Extension'], 2, [10, 15], 75),
+      opener('Core opener', one('chest-1', ['Cable Crunch', 'Ab Crunch Machine', 'Decline Sit-Up'], 3, [10, 15], 60)),
+      opener('Core opener', one('chest-2', ['Hanging Leg Raise', 'Ab Wheel', "Captain's Chair Raise", 'Reverse Crunch'], 3, [10, 15], 60)),
+      one('chest-3', ['Barbell Bench Press', 'Flat DB Press', 'Machine Chest Press', 'Smith Flat Press'], 4, [5, 8], 180),
+      one('chest-4', ['Incline DB Press', 'Incline Machine Press', 'Incline Smith Press', 'Incline Barbell Press'], 3, [8, 12], 120),
+      one('chest-5', ['Cable Fly', 'Pec Deck', 'DB Fly'], 3, [12, 15], 75),
     ],
   },
   {
-    id: 'd2',
+    id: 'back',
     label: 'Day 2',
     short: '2',
-    name: 'Legs',
+    name: 'Back + Calves',
     slots: [
-      one('d2-s1', ['Hack Squat', 'Leg Press', 'Pendulum Squat', 'Belt Squat'], 3, [6, 10], 180),
-      one('d2-s2', ['Romanian Deadlift', 'DB RDL', 'Smith RDL'], 3, [8, 10], 150),
-      one('d2-s3', ['Leg Press', 'Bulgarian Split Squat', 'Walking Lunge'], 3, [10, 15], 120),
-      one('d2-s4', ['Lying Leg Curl', 'Seated Leg Curl'], 3, [10, 15], 90),
-      one('d2-s5', ['Leg Extension', 'Single-Leg Extension'], 3, [12, 15], 75),
-      { id: 'd2-s6', rest: 60, items: [{ id: 'd2-s6a', options: ['Standing Calf Raise', 'Leg Press Calf Raise', 'Seated Calf Raise'], sets: 3, reps: [10, 15] }] },
+      opener('Warm-up block', one('back-1', ['Standing Calf Raise', 'Leg Press Calf Raise', 'Seated Calf Raise'], 3, [10, 15], 60)),
+      one('back-2', ['Lat Pulldown', 'Pull-Ups', 'Machine Pulldown', 'Single-Arm Cable Pulldown'], 4, [6, 10], 150),
+      one('back-3', ['Chest-Supported Machine Row', 'T-Bar Row (Chest Pad)', 'Chest-Supported DB Row'], 3, [8, 12], 120),
+      one('back-4', ['Seated Cable Row', 'Machine Row', 'Straight-Arm Pulldown'], 3, [10, 12], 90),
+      one('back-5', ['Face Pull', 'Rear Delt Cable Fly', 'Reverse Pec Deck'], 3, [15, 20], 60),
     ],
   },
   {
-    id: 'd3',
+    id: 'legs',
     label: 'Day 3',
     short: '3',
-    name: 'Shoulders & Arms',
+    name: 'Legs',
     slots: [
-      // Openers always come first. Core stays off back and leg days (1, 2, 4) so it's fresh for the heavy lifts.
-      opener('Warm-up block', one('d3-o1', ['Bike', 'Incline Treadmill Walk', 'Cross Trainer'], 1, [10, 10], 0)),
-      opener('Warm-up block', one('d3-o2', ['Standing Calf Raise', 'Seated Calf Raise', 'Leg Press Calf Raise'], 3, [15, 20], 60)),
-      // These two keep the ids they had on days 2 and 4 so saved swaps still apply.
-      opener('Core opener', one('d2-s6b', ['Cable Crunch', 'Ab Crunch Machine', 'Decline Sit-Up'], 3, [10, 15], 60)),
-      opener('Core opener', one('d4-s6', ['Hanging Leg Raise', 'Ab Wheel', "Captain's Chair Raise", 'Reverse Crunch', 'Cable Crunch'], 3, [10, 15], 60)),
-      one('d3-s1', ['Seated DB Shoulder Press', 'Machine Shoulder Press', 'Smith Seated Press'], 3, [8, 12], 120),
-      one('d3-s2', ['Cable Lateral Raise', 'DB Lateral Raise', 'Machine Lateral Raise'], 4, [12, 20], 60),
-      one('d3-s3', ['Reverse Pec Deck', 'Face Pull', 'Rear Delt Cable Fly', 'Chest-Supported Rear Delt Raise'], 3, [15, 20], 60),
-      ss('d3-s4', ['Incline DB Curl', 'Bayesian Cable Curl', 'Spider Curl'], ['Overhead Cable Extension', 'DB Overhead Extension', 'Skull Crusher'], 3, [10, 12], 75),
-      ss('d3-s5', ['Machine Preacher Curl', 'EZ Preacher Curl', 'Cable Curl'], ['Tricep Pushdown', 'Cable Kickback', 'V-Bar Pushdown'], 3, [10, 15], 60),
-      one('d3-s6', ['Hammer Curl', 'Rope Hammer Curl', 'Cross-Body Hammer Curl'], 2, [12, 15], 60),
+      one('legs-1', ['Hack Squat', 'Pendulum Squat', 'Belt Squat', 'Barbell Back Squat'], 4, [6, 10], 180),
+      one('legs-2', ['Romanian Deadlift', 'DB RDL', 'Smith RDL'], 3, [8, 10], 150),
+      one('legs-3', ['Leg Press', 'Bulgarian Split Squat', 'Walking Lunge'], 3, [10, 15], 120),
+      one('legs-4', ['Lying Leg Curl', 'Seated Leg Curl'], 3, [10, 15], 90),
+      one('legs-5', ['Leg Extension', 'Single-Leg Extension'], 3, [12, 15], 75),
     ],
   },
   {
-    id: 'd4',
+    id: 'shoulders',
     label: 'Day 4',
     short: '4',
-    name: 'Legs Lite + Delts',
+    name: 'Shoulders + Bike',
     slots: [
-      one('d4-s1', ['Bulgarian Split Squat', 'Walking Lunge', 'Smith Reverse Lunge', 'Leg Press'], 3, [8, 12], 120),
-      one('d4-s2', ['Seated Leg Curl', 'Lying Leg Curl', '45° Back Extension'], 3, [10, 15], 75),
-      one('d4-s3', ['Seated Calf Raise', 'Standing Calf Raise', 'Leg Press Calf Raise'], 3, [12, 20], 60),
-      one('d4-s4', ['Machine Lateral Raise', 'DB Lateral Raise', 'Cable Lateral Raise'], 4, [12, 20], 60),
-      one('d4-s5', ['Face Pull', 'Reverse Pec Deck', 'Rear Delt Cable Fly'], 3, [15, 20], 60),
+      opener('Warm-up block', one('shoulders-1', ['Bike', 'Incline Treadmill Walk', 'Cross Trainer'], 1, [10, 10], 0)),
+      one('shoulders-2', ['Seated DB Shoulder Press', 'Machine Shoulder Press', 'Smith Seated Press'], 4, [6, 10], 150),
+      one('shoulders-3', ['Cable Lateral Raise', 'Leaning Cable Lateral Raise'], 3, [12, 20], 60),
+      one('shoulders-4', ['Reverse Pec Deck', 'Rear Delt Cable Fly', 'Chest-Supported Rear Delt Raise', 'Face Pull'], 3, [15, 20], 60),
+      one('shoulders-5', ['Machine Lateral Raise', 'DB Lateral Raise'], 3, [12, 20], 60),
+    ],
+  },
+  {
+    id: 'arms',
+    label: 'Day 5',
+    short: '5',
+    name: 'Arms + Calves',
+    slots: [
+      opener('Warm-up block', one('arms-1', ['Seated Calf Raise', 'Standing Calf Raise', 'Leg Press Calf Raise'], 3, [15, 20], 60)),
+      ss('arms-2', ['Incline DB Curl', 'EZ Bar Curl', 'Bayesian Cable Curl', 'DB Curl'], ['Overhead Cable Extension', 'DB Overhead Extension', 'Skull Crusher'], 3, [8, 12], 90),
+      ss('arms-3', ['Machine Preacher Curl', 'EZ Preacher Curl', 'Cable Curl'], ['Rope Pushdown', 'Tricep Pushdown', 'V-Bar Pushdown'], 3, [10, 15], 75),
+      one('arms-4', ['Hammer Curl', 'Rope Hammer Curl', 'Cross-Body Hammer Curl'], 2, [10, 15], 60),
     ],
   },
   {
@@ -142,6 +150,17 @@ export const DAYS: Day[] = [
 ]
 
 export const CORE_DAYS = DAYS.filter((d) => d.id !== 'bonus')
+
+/** Days from the earlier 4-day plan, so workouts already in the history keep their real names. */
+const OLD_DAYS: Record<string, { label: string; name: string }> = {
+  d1: { label: 'Day 1', name: 'Chest & Back' },
+  d2: { label: 'Day 2', name: 'Legs' },
+  d3: { label: 'Day 3', name: 'Shoulders & Arms' },
+  d4: { label: 'Day 4', name: 'Legs Lite + Delts' },
+}
+export const isCurrentDay = (id: string) => DAYS.some((d) => d.id === id)
+export const dayTitle = (id: string): { label: string; name: string } => OLD_DAYS[id] ?? dayById(id)
+
 export const dayById = (id: string) => DAYS.find((d) => d.id === id) ?? DAYS[0]
 
 /** Weight jump suggested once every set hits the top of the rep range. */
